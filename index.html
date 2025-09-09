@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Biorritmos por Prediccionesxjoserra — Psicoastrólogo Joserra Alonso, Whatsapp 7441953998</title>
+<style>
+  body{font-family:Arial, sans-serif;background:#f4f5f7;margin:0}
+  .container{max-width:980px;margin:20px auto;background:#fff;padding:20px;border-radius:14px;box-shadow:0 6px 26px rgba(0,0,0,.08)}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+  input,select,button{padding:10px 12px;border:1px solid #d0d5dd;border-radius:10px;font-size:14px}
+  button{background:#111827;color:#fff;border:0;cursor:pointer}
+  canvas{width:100%;height:auto;background:#fafafa;border:1px solid #e5e7eb;border-radius:10px;margin-top:16px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+  .badge{display:inline-flex;align-items:center;gap:8px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  #teoria,#descripcion,#recomendaciones{margin-top:16px;line-height:1.65}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Biorritmos por Prediccionesxjoserra<br><small>Psicoastrólogo Joserra Alonso — Whatsapp 7441953998</small></h1>
+  <div class="row">
+    <label>Nombre<br><input id="nombre" type="text" placeholder="Tu nombre"></label>
+    <label>Fecha de nacimiento<br><input id="nacimiento" type="date"></label>
+    <label>Fecha objetivo<br><input id="objetivo" type="date"></label>
+    <label>Rango<br>
+      <select id="rango">
+        <option value="31">31 días</option>
+        <option value="45" selected>45 días</option>
+        <option value="60">60 días</option>
+      </select>
+    </label>
+  </div>
+  <div class="legend">
+    <span class="badge"><span class="dot" style="background:#ef4444"></span>Físico 23d</span>
+    <span class="badge"><span class="dot" style="background:#22c55e"></span>Emocional 28d</span>
+    <span class="badge"><span class="dot" style="background:#3b82f6"></span>Intelectual 33d</span>
+    <button id="calcular">Calcular</button>
+  </div>
+  <canvas id="graf" width="920" height="420"></canvas>
+  <div id="porcentajes"></div>
+  <div id="teoria"></div>
+  <div id="descripcion"></div>
+  <div id="recomendaciones"></div>
+</div>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const canvas=$("graf"), ctx=canvas.getContext('2d');
+  const P={fis:23, emo:28, inte:33};
+  const C={fis:'#ef4444', emo:'#22c55e', inte:'#3b82f6'};
+
+  const hoy=new Date();
+  $("objetivo").valueAsDate=hoy;
+  $("nacimiento").valueAsDate=new Date(hoy.getFullYear()-30,0,1);
+
+  function diasEntre(a,b){return Math.floor((a-b)/86400000)}
+  function valor(dias,periodo){return Math.sin(2*Math.PI*(dias/periodo))*100}
+  function yFromPct(p){const top=30,bottom=canvas.height-40;return top+(100-p)*(bottom-top)/200}
+
+  function grid(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;ctx.setLineDash([5,6]);
+    for(let k=-100;k<=100;k+=25){
+      const y=yFromPct(k);
+      ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(canvas.width-10,y);ctx.stroke();
+      ctx.fillStyle='#9ca3af';ctx.font='12px Arial';ctx.fillText(k+"%",8,y+4);
+    }
+    ctx.setLineDash([]);
+    const cx=40+(canvas.width-60)/2;
+    ctx.strokeStyle='#9ca3af';ctx.setLineDash([6,6]);
+    ctx.beginPath();ctx.moveTo(cx,20);ctx.lineTo(cx,canvas.height-20);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawSeries(diasBase,periodo,color){
+    const left=40,right=canvas.width-10;const W=right-left;const N=parseInt($("rango").value,10);
+    ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
+    for(let i=0;i<N;i++){
+      const rel=i-(N-1)/2; // respecto al centro
+      const x=left+(W*i/(N-1));
+      const p=valor(diasBase+rel,periodo);
+      const y=yFromPct(p);
+      if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+
+  function cicloTeoria(){
+    return `<h3>¿Qué mide cada biorritmo?</h3>
+    <ul>
+      <li><b>Físico (23 días)</b>: fuerza, coordinación, resistencia y recuperación.</li>
+      <li><b>Emocional (28 días)</b>: ánimo, empatía, creatividad y manejo del estrés.</li>
+      <li><b>Intelectual (33 días)</b>: concentración, memoria, lógica y decisiones.</li>
+    </ul>
+    <p><i>Lectura:</i> valores <b>positivos = alto</b>; <b>negativos = bajo</b>. Úsalo como brújula para sincronizar acción, comunicación y estudio.</p>`;
+  }
+
+  function describeCiclo(nombre, val){
+    const p=Math.round(val), alto=p>=0;
+    const altas={
+      'Físico':'cuerpo receptivo y coordinado; ideal para entrenar, viajar y asumir tareas de vigor.',
+      'Emocional':'apertura afectiva y creatividad; facilita conversaciones profundas y conciliación.',
+      'Intelectual':'claridad estratégica; perfecto para estudiar, planificar y decidir con criterio.'
+    };
+    const bajas={
+      'Físico':'energía contenida; enfoca movilidad, técnica, pausas activas y sueño reparador.',
+      'Emocional':'mayor sensibilidad; protege límites, reduce estímulos y evita confrontaciones.',
+      'Intelectual':'posible dispersión; usa checklists, bloques cortos y revisa dos veces.'
+    };
+    return `<b>${nombre} (${alto?'alto':'bajo'}: ${p}%)</b>: ${(alto?altas:bajas)[nombre]}`;
+  }
+
+  function recomendaciones10(f,e,i,avg){
+    const fisAlto=f>=0, emoAlto=e>=0, inteAlto=i>=0;
+    const tips=[];
+    // Físico (3)
+    if(fisAlto){
+      tips.push('[Físico] Entrena moderado/alto; registra marcas.');
+      tips.push('[Físico] Tareas de carga/traslado hoy; cuida técnica y respiración.');
+      tips.push('[Físico] Nutrición post‑esfuerzo (proteína + agua).');
+    }else{
+      tips.push('[Físico] Movilidad, estiramientos y caminatas suaves.');
+      tips.push('[Físico] Micro‑bloques con pausas; evita picos de esfuerzo.');
+      tips.push('[Físico] 7–9 h de sueño; prioriza recuperación.');
+    }
+    // Emocional (3)
+    if(emoAlto){
+      tips.push('[Emocional] Agenda diálogo importante o actividad artística.');
+      tips.push('[Emocional] Practica gratitud y escucha activa.');
+      tips.push('[Emocional] Comparte mensaje/branding: carisma arriba.');
+    }else{
+      tips.push('[Emocional] Respira 4‑6 por 5–10 min; baja estímulos.');
+      tips.push('[Emocional] Escribe/medita; posterga debates intensos.');
+      tips.push('[Emocional] Rodéate de espacios seguros; límites claros.');
+    }
+    // Intelectual (3)
+    if(inteAlto){
+      tips.push('[Intelectual] Bloques 50/10 para tareas complejas.');
+      tips.push('[Intelectual] Diseña planes y estudia material denso.');
+      tips.push('[Intelectual] Decide con matrices simples (pros/contras).');
+    }else{
+      tips.push('[Intelectual] Tareas operativas con checklist.');
+      tips.push('[Intelectual] Revisión doble antes de enviar.');
+      tips.push('[Intelectual] Pomodoro 25/5 para avanzar sin fatiga.');
+    }
+    // Integrado (1)
+    tips.push('[Integrado] '+(avg>=0?'Promedio alto: combina acción + comunicación + estrategia.':'Promedio bajo: simplifica, cuida energía y consolida.'));
+    return '<h3>10 recomendaciones personalizadas</h3><ol>'+tips.slice(0,10).map(t=>`<li>${t}</li>`).join('')+'</ol>';
+  }
+
+  function calc(){
+    if(!$("nacimiento").value||!$("objetivo").value)return;
+    const dn=new Date($("nacimiento").value+"T00:00:00");
+    const dof=new Date($("objetivo").value+"T00:00:00");
+    const d=diasEntre(dof,dn);
+    grid();
+    drawSeries(d,P.fis,C.fis); drawSeries(d,P.emo,C.emo); drawSeries(d,P.inte,C.inte);
+    const f=valor(d,P.fis), e=valor(d,P.emo), i=valor(d,P.inte);
+    const avg=Math.round((f+e+i)/3);
+    $("porcentajes").innerHTML=`<p><b>Hoy:</b> Físico <span style="color:${C.fis}">${Math.round(f)}%</span> · Emocional <span style="color:${C.emo}">${Math.round(e)}%</span> · Intelectual <span style="color:${C.inte}">${Math.round(i)}%</span> · Promedio ${avg}%</p>`;
+
+    $("teoria").innerHTML=cicloTeoria();
+    const fechaHoy=dof.toLocaleDateString();
+    const cuerpo=[describeCiclo('Físico',f), describeCiclo('Emocional',e), describeCiclo('Intelectual',i)].join('<br>');
+    const sintesis=(avg>=0)?'Síntesis: tendencia alta. Día propicio para iniciar, compartir y ejecutar con criterio.' : 'Síntesis: tendencia baja. Consolida, simplifica y recupera energía.';
+    $("descripcion").innerHTML=`<h3>Descripción del día ${fechaHoy}</h3><p>${cuerpo}</p><p><b>${sintesis}</b></p>`;
+
+    $("recomendaciones").innerHTML=recomendaciones10(f,e,i,avg);
+  }
+
+  $("calcular").addEventListener('click',calc);
+  $("rango").addEventListener('change',calc);
+  $("nacimiento").addEventListener('change',calc);
+  $("objetivo").addEventListener('change',calc);
+  calc();
+})();
+</script>
+</body>
+</html>
